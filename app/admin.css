@@ -1,0 +1,121 @@
+/* ===========================================================
+   /admin — product, promo and order management
+   =========================================================== */
+.adm{min-height:100vh;background:#f3f5f8}
+.adm--wait{display:grid;place-items:center;color:var(--muted);font-size:13px}
+.adm__bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:20px;height:60px;padding:0 18px;
+  background:#fff;border-bottom:1px solid var(--line)}
+.adm__brand{display:flex;align-items:center;gap:10px;flex:none}
+.adm__brand span{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.04em}
+.adm__tabs{display:flex;gap:4px;background:var(--paper);border-radius:999px;padding:4px}
+.adm__tabs button{display:flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;
+  font-size:12.5px;font-weight:600;color:var(--muted)}
+.adm__tabs .is-on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.adm__right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.adm__who{font-size:11.5px;color:var(--muted)}
+.adm__ghost{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.adm__ghost:hover{background:var(--paper);color:var(--ink)}
+
+.adm__demo{display:flex;align-items:center;gap:11px;margin:0;padding:11px 18px;background:#fff8e6;
+  border-bottom:1px solid #fde9b8;color:#7a5a12;font-size:12px;line-height:1.5}
+.adm__demo svg{flex:none}
+.adm__demo code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#fdf0cf;padding:1px 5px;border-radius:4px}
+.adm__demo button{margin-left:auto;flex:none;font-size:11.5px;font-weight:600;color:#7a5a12;text-decoration:underline}
+
+.adm__main{max-width:1180px;margin-inline:auto;padding:20px 18px 60px}
+.adm__panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.adm__head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.adm__head h1{font-family:var(--display);font-size:20px}
+.adm__head h1 small{font-size:13px;color:var(--muted);font-weight:500;margin-left:6px}
+.adm__head .button{margin-left:auto}
+.adm__search{flex:1;min-width:150px;max-width:280px;height:36px;padding:0 13px;border:1px solid var(--line);
+  border-radius:8px;font-size:12.5px}
+.adm__search:focus{outline:none;border-color:var(--blue)}
+.adm__note{font-size:11.5px;color:var(--muted);margin:0 0 16px;line-height:1.5}
+.adm__empty{padding:36px 0;text-align:center;color:var(--muted);font-size:13px}
+
+.adm__tablewrap{overflow-x:auto;margin-top:12px}
+.adm__table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:620px}
+.adm__table th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  padding:0 12px 9px;font-weight:700}
+.adm__table td{padding:11px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.adm__table b{display:block;font-size:12.5px}
+.adm__table small{font-size:10.5px;color:var(--muted)}
+.adm__table em{font-style:normal;color:var(--blue);font-weight:600}
+.adm__table select{height:30px;border:1px solid var(--line);border-radius:7px;font-size:11.5px;padding:0 7px}
+.adm__thumb{width:52px}
+.adm__thumb img{width:42px;height:42px;object-fit:contain;background:var(--paper);border-radius:7px;mix-blend-mode:multiply}
+.adm__thumb span{display:block;width:42px;height:42px;background:var(--paper);border-radius:7px}
+.adm__flags{display:flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:3px 7px;border-radius:5px;background:#e8effa;color:#1d4ed8}
+.chip--off{background:#fee2e2;color:#b91c1c}
+.chip--demo{background:#fde68a;color:#78350f}
+.adm__rowacts{display:flex;gap:5px;justify-content:flex-end}
+.adm__rowacts button{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:var(--muted)}
+.adm__rowacts button:hover{background:var(--paper);color:var(--ink)}
+.adm__items{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
+
+.adm__cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.adm__card{border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:8px}
+.adm__card header{display:flex;gap:6px}
+.adm__card b{font-size:13.5px}
+.adm__card p{font-size:11.5px;color:var(--muted);margin:0;line-height:1.5}
+.adm__card footer{display:flex;gap:12px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.adm__card footer button{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.adm__card footer button:hover{color:var(--blue)}
+
+/* ---------- modal + form ---------- */
+.adm__modal{position:fixed;inset:0;z-index:70;background:rgba(9,11,16,.5);display:grid;place-items:center;padding:18px;overflow-y:auto}
+.adm__modal>div{width:min(640px,100%);max-height:92vh;overflow-y:auto}
+.afo{background:#fff;border-radius:16px;padding:22px}
+.afo__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.afo__head h2{font-family:var(--display);font-size:18px}
+.afo__x{color:var(--muted)}
+.afo__grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.afo__wide{grid-column:1/-1}
+.afo label{display:grid;gap:5px;font-size:11px;font-weight:600;color:var(--muted)}
+.afo input,.afo select,.afo textarea{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 11px;
+  font:inherit;font-size:12.5px;color:var(--ink);background:#fff}
+.afo textarea{height:auto;padding:9px 11px;resize:vertical}
+.afo input:focus,.afo select:focus,.afo textarea:focus{outline:none;border-color:var(--blue)}
+.afo__flags{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0}
+.afo__check{flex-direction:row;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);font-weight:500}
+.afo__check input{height:auto;width:auto}
+.afo__img{display:flex;gap:15px;align-items:flex-start;padding:15px;background:var(--paper);border-radius:12px}
+.afo__thumb{width:88px;height:88px;flex:none;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.afo__thumb img{width:84%;height:84%;object-fit:contain;mix-blend-mode:multiply}
+.afo__thumb span{font-size:10px;color:var(--muted)}
+.afo__upload{display:inline-flex;gap:8px;cursor:pointer}
+.afo__drop{margin-left:12px;font-size:11.5px;color:#b91c1c;font-weight:600}
+.afo__hint{font-size:11px;color:var(--muted);margin:9px 0 0;line-height:1.45}
+.afo__specs{margin-top:18px}
+.afo__specshead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.afo__specshead h3{font-family:var(--display);font-size:14px}
+.afo__specshead button{font-size:11.5px;font-weight:600;color:var(--blue)}
+.afo__spec{display:grid;grid-template-columns:130px 1fr 32px;gap:8px;margin-bottom:8px}
+.afo__spec button{border-radius:7px;color:var(--muted)}
+.afo__spec button:hover{background:var(--paper);color:#b91c1c}
+.afo__err{margin:14px 0 0;font-size:12px;color:#b91c1c}
+.afo__foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+
+/* ---------- sign in ---------- */
+.signin{min-height:100vh;display:grid;place-items:center;padding:20px;
+  background:radial-gradient(120% 120% at 20% 0%,#0b2f6f,#061634 55%,#030b1c)}
+.signin__card{width:min(400px,100%);background:#fff;border-radius:18px;padding:30px;display:grid;gap:14px}
+.signin__card h1{font-family:var(--display);font-size:20px}
+.signin__demo{font-size:11.5px;line-height:1.55;color:#7a5a12;background:#fff8e6;border:1px solid #fde9b8;
+  border-radius:10px;padding:11px 13px;margin:0}
+.signin__demo code{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.signin__card label{display:grid;gap:5px;font-size:11px;font-weight:600;color:var(--muted)}
+.signin__card input{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 12px;font:inherit;font-size:13px}
+.signin__card input:focus{outline:none;border-color:var(--blue)}
+.signin__card .button{justify-content:center;margin-top:4px}
+.signin__err{font-size:12px;color:#b91c1c;margin:0}
+
+@media(max-width:760px){
+  .adm__bar{flex-wrap:wrap;height:auto;padding:12px 14px;gap:12px}
+  .adm__tabs{order:3;width:100%}
+  .adm__tabs button{flex:1;justify-content:center}
+  .afo__grid{grid-template-columns:1fr}
+  .adm__who{display:none}
+}

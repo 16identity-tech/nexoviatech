@@ -1,0 +1,231 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { Plus, Pencil, Trash2, LogOut, RefreshCw, Package, Megaphone, Receipt, AlertTriangle } from 'lucide-react';
+import Logo from '../Logo';
+import SignIn from './SignIn';
+import ProductForm from './ProductForm';
+import { useAuth } from '@/lib/auth';
+import { useCatalogue } from '@/lib/catalogue';
+import { deleteProduct, deletePromo, listOrders, savePromo, setOrderStatus, resetDemoData } from '@/lib/db';
+import { money } from '@/lib/cart';
+import type { Order, OrderStatus, Product, Promo, PromoSlotName } from '@/lib/types';
+
+type Tab = 'products' | 'promos' | 'orders';
+const SLOTS: PromoSlotName[] = ['feed-top', 'feed-mid', 'feed-bottom', 'rail', 'side'];
+const STATUSES: OrderStatus[] = ['new', 'contacted', 'confirmed', 'fulfilled', 'cancelled'];
+
+export default function Admin() {
+  const { email, ready, demo, signOut } = useAuth();
+  const { products, promos, refresh, loading } = useCatalogue();
+  const [tab, setTab] = useState<Tab>('products');
+  const [editing, setEditing] = useState<Product | null | undefined>(undefined);
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  useEffect(() => { if (email) listOrders().then(setOrders).catch(() => {}); }, [email, tab]);
+
+  if (!ready) return <div className="adm adm--wait">Loading…</div>;
+  if (!email) return <SignIn />;
+
+  return (
+    <div className="adm">
+      <header className="adm__bar">
+        <a className="adm__brand" href="/"><Logo height={24} /><span>Admin</span></a>
+        <nav className="adm__tabs">
+          {([['products', Package, 'Products'], ['promos', Megaphone, 'Ad slots'], ['orders', Receipt, 'Orders']] as const)
+            .map(([k, Icon, label]) => (
+              <button key={k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k as Tab)}>
+                <Icon size={15} />{label}
+              </button>
+            ))}
+        </nav>
+        <div className="adm__right">
+          <button className="adm__ghost" onClick={refresh} aria-label="Reload"><RefreshCw size={15} /></button>
+          <span className="adm__who">{email}</span>
+          <button className="adm__ghost" onClick={signOut} aria-label="Sign out"><LogOut size={15} /></button>
+        </div>
+      </header>
+
+      {demo && (
+        <p className="adm__demo">
+          <AlertTriangle size={15} />
+          <span><b>Demo mode — no database.</b> Changes are saved in this browser only and nobody else sees them.
+          Add your Supabase keys to <code>.env.local</code>, run <code>supabase/schema.sql</code>, and this becomes real.</span>
+          <button onClick={() => { resetDemoData(); refresh(); }}>Reset demo data</button>
+        </p>
+      )}
+
+      <main className="adm__main">
+        {tab === 'products' && (
+          <Products products={products} loading={loading} onEdit={setEditing}
+                    onDelete={async (id) => { await deleteProduct(id); refresh(); }} />
+        )}
+        {tab === 'promos' && <Promos promos={promos} onChange={refresh} />}
+        {tab === 'orders' && <Orders orders={orders} onChange={async (id, s) => {
+          await setOrderStatus(id, s); setOrders(await listOrders());
+        }} />}
+      </main>
+
+      {editing !== undefined && (
+        <div className="adm__modal" onClick={() => setEditing(undefined)}>
+          <div onClick={e => e.stopPropagation()}>
+            <ProductForm product={editing} onCancel={() => setEditing(undefined)}
+                         onDone={() => { setEditing(undefined); refresh(); }} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- products ---------------- */
+function Products({ products, loading, onEdit, onDelete }: {
+  products: Product[]; loading: boolean;
+  onEdit: (p: Product | null) => void; onDelete: (id: string) => void;
+}) {
+  const [q, setQ] = useState('');
+  const shown = useMemo(() => products.filter(p =>
+    `${p.name} ${p.brand} ${p.category}`.toLowerCase().includes(q.toLowerCase())), [products, q]);
+
+  return (
+    <section className="adm__panel">
+      <div className="adm__head">
+        <h1>Products <small>{products.length}</small></h1>
+        <input className="adm__search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search products…" />
+        <button className="button button-blue" onClick={() => onEdit(null)}><Plus size={15} /> New product</button>
+      </div>
+
+      {loading ? <p className="adm__empty">Loading…</p> : shown.length === 0 ? (
+        <p className="adm__empty">No products yet. Add your first one.</p>
+      ) : (
+        <div className="adm__tablewrap">
+          <table className="adm__table">
+            <thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Flags</th><th></th></tr></thead>
+            <tbody>
+              {shown.map(p => (
+                <tr key={p.id}>
+                  <td className="adm__thumb">{p.image ? <img src={p.image} alt="" /> : <span /> }</td>
+                  <td><b>{p.name}</b><small>{p.brand}</small></td>
+                  <td>{p.category}</td>
+                  <td>{p.price == null ? <em>On request</em> : money(p.price)}</td>
+                  <td className="adm__flags">
+                    {!p.inStock && <span className="chip chip--off">Out of stock</span>}
+                    {p.isNew && <span className="chip">New</span>}
+                    {p.isBestSeller && <span className="chip">Best seller</span>}
+                    {p.demo && <span className="chip chip--demo">Sample</span>}
+                  </td>
+                  <td className="adm__rowacts">
+                    <button onClick={() => onEdit(p)} aria-label={`Edit ${p.name}`}><Pencil size={15} /></button>
+                    <button onClick={() => confirm(`Delete ${p.name}?`) && onDelete(p.id)}
+                            aria-label={`Delete ${p.name}`}><Trash2 size={15} /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------------- promos ---------------- */
+function Promos({ promos, onChange }: { promos: Promo[]; onChange: () => void }) {
+  const [draft, setDraft] = useState<Partial<Promo> | null>(null);
+  const save = async () => { if (draft?.title) { await savePromo(draft); setDraft(null); onChange(); } };
+
+  return (
+    <section className="adm__panel">
+      <div className="adm__head">
+        <h1>Ad slots <small>{promos.length}</small></h1>
+        <button className="button button-blue"
+                onClick={() => setDraft({ slot: 'feed-mid', kind: 'banner', tone: 'navy', active: true, title: '' })}>
+          <Plus size={15} /> New promo
+        </button>
+      </div>
+      <p className="adm__note">Five positions on the shop: under the hero, between rows, above brands, in the left rail and under the bag.</p>
+
+      <div className="adm__cards">
+        {promos.map(p => (
+          <article className="adm__card" key={p.id}>
+            <header><span className="chip">{p.slot}</span>{!p.active && <span className="chip chip--off">Hidden</span>}</header>
+            <b>{p.title}</b>
+            {p.body && <p>{p.body}</p>}
+            <footer>
+              <button onClick={() => setDraft(p)}><Pencil size={14} /> Edit</button>
+              <button onClick={async () => { await savePromo({ ...p, active: !p.active }); onChange(); }}>
+                {p.active ? 'Hide' : 'Show'}
+              </button>
+              <button onClick={async () => { if (confirm('Delete this promo?')) { await deletePromo(p.id); onChange(); } }}>
+                <Trash2 size={14} /> Delete
+              </button>
+            </footer>
+          </article>
+        ))}
+      </div>
+
+      {draft && (
+        <div className="adm__modal" onClick={() => setDraft(null)}>
+          <div className="afo" onClick={e => e.stopPropagation()}>
+            <header className="afo__head"><h2>{draft.id ? 'Edit promo' : 'New promo'}</h2></header>
+            <div className="afo__grid">
+              <label className="afo__wide">Title
+                <input value={draft.title ?? ''} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
+              <label className="afo__wide">Body
+                <textarea rows={2} value={draft.body ?? ''} onChange={e => setDraft({ ...draft, body: e.target.value })} /></label>
+              <label>Slot
+                <select value={draft.slot} onChange={e => setDraft({ ...draft, slot: e.target.value as PromoSlotName })}>
+                  {SLOTS.map(s => <option key={s}>{s}</option>)}</select></label>
+              <label>Style
+                <select value={draft.kind} onChange={e => setDraft({ ...draft, kind: e.target.value as Promo['kind'] })}>
+                  {['banner','tile','card'].map(s => <option key={s}>{s}</option>)}</select></label>
+              <label>Tone
+                <select value={draft.tone} onChange={e => setDraft({ ...draft, tone: e.target.value as Promo['tone'] })}>
+                  {['navy','blue','light','warm'].map(s => <option key={s}>{s}</option>)}</select></label>
+              <label>Button text
+                <input value={draft.cta ?? ''} onChange={e => setDraft({ ...draft, cta: e.target.value })} /></label>
+              <label>Link
+                <input value={draft.href ?? ''} onChange={e => setDraft({ ...draft, href: e.target.value })} placeholder="/deals/" /></label>
+            </div>
+            <footer className="afo__foot">
+              <button className="button button-outline" onClick={() => setDraft(null)}>Cancel</button>
+              <button className="button button-blue" onClick={save}>Save promo</button>
+            </footer>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------------- orders ---------------- */
+function Orders({ orders, onChange }: { orders: Order[]; onChange: (id: string, s: OrderStatus) => void }) {
+  return (
+    <section className="adm__panel">
+      <div className="adm__head"><h1>Orders <small>{orders.length}</small></h1></div>
+      <p className="adm__note">Every WhatsApp enquiry is recorded here before the message is handed over, so nothing is lost if the customer never sends it.</p>
+      {orders.length === 0 ? <p className="adm__empty">No orders yet.</p> : (
+        <div className="adm__tablewrap">
+          <table className="adm__table">
+            <thead><tr><th>Reference</th><th>When</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              {orders.map(o => (
+                <tr key={o.id}>
+                  <td><b>{o.reference}</b><small>{o.channel}</small></td>
+                  <td>{new Date(o.createdAt).toLocaleString()}</td>
+                  <td className="adm__items">{o.items.map(i => <span key={i.id}>{i.qty}× {i.name}</span>)}</td>
+                  <td>{money(o.total)}</td>
+                  <td>
+                    <select value={o.status} onChange={e => onChange(o.id, e.target.value as OrderStatus)}>
+                      {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

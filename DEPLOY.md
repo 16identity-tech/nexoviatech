@@ -24,12 +24,16 @@ Nothing here needs a domain — you'll have a working URL at step 3.
    This is your admin login — the only one, until you add more.
 5. **Project Settings → API**, keep this tab open. You need:
    - `Project URL`
-   - `anon` `public` key
+   - the **Publishable key** — starts `sb_publishable_…`
 
-> The `anon` key is meant to be public — it's in the browser either way.
-> What protects your data is the row-level security in `schema.sql`:
-> anyone can read products and create an order, only a signed-in user can change
-> anything. The `service_role` key is the dangerous one. Never put it in this project.
+> Supabase renamed these in late 2026. The old `anon` JWT (starting `eyJ…`) still
+> works until early 2027; the publishable key is its replacement and does the same job.
+> It's meant to be public — it ships in the browser either way. What protects your
+> data is the row-level security in `schema.sql`: anyone can read products and create
+> an order, only a signed-in user can change anything.
+>
+> **Secret keys** (`sb_secret_…`, and the old `service_role`) bypass all of that.
+> They never go in this project.
 
 ---
 
@@ -57,7 +61,7 @@ Private is fine; Vercel can read private repos once you connect it.
    | Name | Value |
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | the Project URL from step 1.5 |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the anon key from step 1.5 |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the publishable key from step 1.5 |
 
 5. **Deploy**. Two or three minutes.
 

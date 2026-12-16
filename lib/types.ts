@@ -2,8 +2,12 @@ export type SpecIconKey =
   | 'cpu' | 'gpu' | 'memory' | 'storage' | 'display'
   | 'battery' | 'ports' | 'audio' | 'os' | 'warranty' | 'keyboard';
 
-export type Category = 'Laptops' | 'Phones' | 'Accessories';
-export const CATEGORIES: Category[] = ['Laptops', 'Phones', 'Accessories'];
+export type Category = 'Laptops' | 'Smartphones' | 'Tablets' | 'Audio' | 'Wearables' | 'Accessories';
+export const CATEGORIES: Category[] = ['Laptops', 'Smartphones', 'Tablets', 'Audio', 'Wearables', 'Accessories'];
+
+/** Brand-new stock vs imported pre-owned (ex-UK / ex-US) stock. */
+export type Condition = 'new' | 'ex-uk';
+export const CONDITION_LABEL: Record<Condition, string> = { 'new': 'Brand new', 'ex-uk': 'Ex-UK' };
 
 export type Art = 'phone' | 'laptop' | 'buds' | 'watch' | 'tablet' | 'headphones';
 
@@ -13,6 +17,7 @@ export type Product = {
   name: string;
   brand: string;
   category: Category;
+  condition?: Condition;
   description: string;
   price?: number | null;
   oldPrice?: number | null;

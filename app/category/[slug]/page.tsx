@@ -1,9 +1,8 @@
-import { allProducts, CAT_SLUG } from '@/lib/products';
+import { CAT_SLUG } from '@/lib/products';
 import CategoryView from './CategoryView';
 
 export function generateStaticParams() {
-  const cats = Array.from(new Set(allProducts.map(p => p.category)));
-  return cats.map(c => ({ slug: CAT_SLUG[c] }));
+  return Object.values(CAT_SLUG).map(slug => ({ slug }));
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {

@@ -5,7 +5,10 @@ import { useCatalogue } from './catalogue';
 import { createOrder } from './db';
 import type { Product } from './types';
 
-export const WHATSAPP = ''; // Nexovia's WhatsApp Business number, digits only with country code
+export const WHATSAPP = '254798501963'; // Nexovia's WhatsApp Business number, digits only with country code
+export const PHONE_DISPLAY = '0798 501 963';
+export const PHONE_TEL = '+254798501963';
+export const ADDRESS = 'Tsavo Road, Nairobi · Koone Shopping Centre, Shop A3';
 export const money = (amount: number) => `KES ${amount.toLocaleString('en-KE')}`;
 export const waLink = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 

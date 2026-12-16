@@ -29,18 +29,22 @@ export const usingDemoData = !hasSupabase;
 const toProduct = (r: Record<string, unknown>): Product => ({
   id: r.id as string, slug: r.slug as string, name: r.name as string,
   brand: (r.brand as string) ?? '', category: r.category as Product['category'],
+  condition: ((r.condition as Product['condition']) ?? 'new'),
   description: (r.description as string) ?? '',
   price: r.price === null ? null : Number(r.price),
   oldPrice: r.old_price === null ? null : Number(r.old_price),
   badge: (r.badge as string) ?? null, image: (r.image_url as string) ?? null,
+  art: (r.art as Product['art']) ?? undefined, tone: (r.tone as string) ?? undefined,
   specs: (r.specs as Product['specs']) ?? [],
   inStock: Boolean(r.in_stock), isNew: Boolean(r.is_new), isBestSeller: Boolean(r.is_bestseller),
   sortOrder: Number(r.sort_order ?? 0),
 });
 const fromProduct = (p: Partial<Product>) => ({
-  slug: p.slug, name: p.name, brand: p.brand, category: p.category, description: p.description,
+  slug: p.slug, name: p.name, brand: p.brand, category: p.category,
+  condition: p.condition ?? 'new', description: p.description,
   price: p.price ?? null, old_price: p.oldPrice ?? null, badge: p.badge ?? null,
-  image_url: p.image ?? null, specs: p.specs ?? [], in_stock: p.inStock ?? true,
+  image_url: p.image ?? null, art: p.art ?? null, tone: p.tone ?? null,
+  specs: p.specs ?? [], in_stock: p.inStock ?? true,
   is_new: p.isNew ?? false, is_bestseller: p.isBestSeller ?? false, sort_order: p.sortOrder ?? 0,
 });
 const toPromo = (r: Record<string, unknown>): Promo => ({

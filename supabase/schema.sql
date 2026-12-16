@@ -12,12 +12,15 @@ create table if not exists products (
   slug          text unique not null,
   name          text not null,
   brand         text not null default '',
-  category      text not null check (category in ('Laptops','Phones','Accessories')),
+  category      text not null check (category in ('Laptops','Smartphones','Tablets','Audio','Wearables','Accessories')),
+  condition     text not null default 'new' check (condition in ('new','ex-uk')),
   description   text not null default '',
   price         numeric(12,2),            -- null = "price on request"
   old_price     numeric(12,2),            -- set to show a struck-through was-price
   badge         text,
   image_url     text,
+  art           text,                     -- drawn stand-in when there is no photo
+  tone          text,                     -- hex colour for that drawing
   specs         jsonb not null default '[]'::jsonb,   -- [["cpu","Core i7"], …]
   in_stock      boolean not null default true,
   is_new        boolean not null default false,

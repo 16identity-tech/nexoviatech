@@ -7,6 +7,7 @@ import {
 import Media from './Media';
 import { money } from '@/lib/cart';
 import type { Product } from '@/lib/types';
+import { CONDITION_LABEL } from '@/lib/types';
 
 export const SPEC_ICONS = {
   cpu: Cpu, gpu: Zap, memory: MemoryStick, storage: HardDrive, display: Monitor,
@@ -24,6 +25,7 @@ export default function ProductCard({
       <div className="pcard__media">
         {product.badge && <span className="pcard__badge">{product.badge}</span>}
         {product.demo && <span className="pcard__demo">SAMPLE</span>}
+        {product.condition === 'ex-uk' && <span className="pcard__cond">{CONDITION_LABEL['ex-uk']}</span>}
         <Media product={product} className="pcard__img" />
       </div>
 

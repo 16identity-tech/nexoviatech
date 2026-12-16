@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './shop.css';
+import './tn.css';
 import './admin.css';
 import { CartProvider } from '@/lib/cart';
 import { CatalogueProvider } from '@/lib/catalogue';

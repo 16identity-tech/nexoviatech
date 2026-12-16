@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Trash2, Upload, X } from 'lucide-react';
 import { saveProduct, uploadImage } from '@/lib/db';
-import { CATEGORIES, type Category, type Product, type SpecIconKey } from '@/lib/types';
+import { CATEGORIES, CONDITION_LABEL, type Category, type Condition, type Product, type SpecIconKey } from '@/lib/types';
 
 const SPEC_KEYS: SpecIconKey[] = ['cpu','gpu','memory','storage','display','battery','ports','audio','os','warranty','keyboard'];
 const blank = (): Partial<Product> => ({
-  name: '', brand: '', category: 'Laptops', description: '', price: null, oldPrice: null,
+  name: '', brand: '', category: 'Laptops', condition: 'new', description: '', price: null, oldPrice: null,
   badge: '', image: null, specs: [], inStock: true, isNew: false, isBestSeller: false, sortOrder: 0,
 });
 
@@ -63,6 +63,12 @@ export default function ProductForm({ product, onDone, onCancel }:
         <label>Category
           <select value={f.category} onChange={e => set('category', e.target.value as Category)}>
             {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <label>Condition
+          <select value={f.condition ?? 'new'} onChange={e => set('condition', e.target.value as Condition)}>
+            {(Object.keys(CONDITION_LABEL) as Condition[]).map(c =>
+              <option key={c} value={c}>{CONDITION_LABEL[c]}</option>)}
           </select>
         </label>
         <label>Price (KES)

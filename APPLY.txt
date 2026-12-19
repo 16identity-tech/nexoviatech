@@ -1,0 +1,38 @@
+NEXOVIA — admin: image galleries, bulk upload, inline pricing
+=============================================================
+
+1. Unzip over your project folder, keeping the structure. Overwrite when asked.
+   (components/admin/BulkImages.tsx is new.)
+
+2. In Supabase (SQL Editor -> New query), run:
+      supabase/migration-003-images.sql
+   This adds the gallery column and makes sure the product-images
+   storage bucket and its policies exist.
+
+3. git add -A
+   git commit -m "Admin: image galleries, bulk upload, inline price editing"
+   git push
+
+HOW THE BULK UPLOAD WORKS
+-------------------------
+Admin -> Bulk images
+
+  a. Click "Download slug list" -> a CSV of every product with its slug.
+  b. Name each photo after the slug column, e.g.  samsung-galaxy-a06-64gb.jpg
+     For extra shots of the same product add -2, -3:
+       samsung-galaxy-a06-64gb-2.jpg
+  c. Drop the whole folder onto the page. It shows what matched and what
+     didn't before anything uploads.
+  d. Choose "Add to gallery" or "Replace gallery", then Upload.
+
+Images are shrunk to 1400px and re-encoded as JPEG in the browser before
+upload, so large camera files won't bloat your Supabase storage.
+
+ALSO NEW
+--------
+- Each product can hold several images. First one is the main shot.
+  Reorder or remove them in the product form.
+- Prices are editable straight in the product table: click a price,
+  type, press Enter. Escape cancels.
+- The product list shows a badge with the image count where there's
+  more than one.

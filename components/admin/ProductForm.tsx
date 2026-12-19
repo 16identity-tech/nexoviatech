@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2, Upload, X } from 'lucide-react';
+import { Trash2, Upload, X, Star, ArrowLeft, ArrowRight } from 'lucide-react';
 import { saveProduct, uploadImage } from '@/lib/db';
 import { CATEGORIES, CONDITION_LABEL, type Category, type Condition, type Product, type SpecIconKey } from '@/lib/types';
 
 const SPEC_KEYS: SpecIconKey[] = ['cpu','gpu','memory','storage','display','battery','ports','audio','os','warranty','keyboard'];
 const blank = (): Partial<Product> => ({
   name: '', brand: '', category: 'Laptops', condition: 'new', description: '', price: null, oldPrice: null,
-  badge: '', image: null, specs: [], inStock: true, isNew: false, isBestSeller: false, sortOrder: 0,
+  badge: '', image: null, images: [], specs: [], inStock: true, isNew: false, isBestSeller: false, sortOrder: 0,
 });
 
 export default function ProductForm({ product, onDone, onCancel }:
@@ -20,11 +20,27 @@ export default function ProductForm({ product, onDone, onCancel }:
   useEffect(() => { setF(product ?? blank()); setErr(null); }, [product]);
   const set = <K extends keyof Product>(k: K, v: Product[K]) => setF(p => ({ ...p, [k]: v }));
 
+  /* ---- gallery: images[0] is the main shot, and `image` mirrors it ---- */
+  const gallery: string[] = f.images ?? (f.image ? [f.image] : []);
+  const setFrom = (next: string[]) =>
+    setF(p => ({ ...p, images: next, image: next[0] ?? null }));
+  const move = (from: number, to: number) => {
+    const next = [...gallery];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setFrom(next);
+  };
+
   async function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
     setBusy(true); setErr(null);
-    try { set('image', await uploadImage(file)); }
+    try {
+      const urls: string[] = [];
+      for (const file of files) urls.push(await uploadImage(file));
+      const next = [...gallery, ...urls];
+      setFrom(next);
+    }
     catch (x) { setErr(x instanceof Error ? x.message : 'Upload failed'); }
     finally { setBusy(false); e.target.value = ''; }
   }
@@ -99,18 +115,35 @@ export default function ProductForm({ product, onDone, onCancel }:
         ))}
       </div>
 
-      <div className="afo__img">
-        <div className="afo__thumb">
-          {f.image ? <img src={f.image} alt="" /> : <span>No image</span>}
-        </div>
-        <div>
+      <div className="afo__gal">
+        <div className="afo__galhead">
+          <h3>Images <small>{gallery.length ? `${gallery.length} — first is the main shot` : 'none yet'}</small></h3>
           <label className="button button-outline afo__upload">
-            <Upload size={15} /> {f.image ? 'Replace image' : 'Upload image'}
-            <input type="file" accept="image/*" onChange={pickImage} hidden />
+            <Upload size={15} /> Add images
+            <input type="file" accept="image/*" multiple onChange={pickImage} hidden />
           </label>
-          {f.image && <button type="button" className="afo__drop" onClick={() => set('image', null)}>Remove</button>}
-          <p className="afo__hint">Square shots on white work best. Large files are shrunk automatically.</p>
         </div>
+
+        {gallery.length === 0 ? (
+          <p className="afo__hint">No images yet. Square shots on white work best — large files are shrunk automatically.</p>
+        ) : (
+          <ul className="afo__shots">
+            {gallery.map((src, i) => (
+              <li key={src + i} className={i === 0 ? 'is-main' : ''}>
+                <img src={src} alt="" />
+                {i === 0 && <span className="afo__mainflag"><Star size={11} /> Main</span>}
+                <div className="afo__shotacts">
+                  <button type="button" title="Move left" disabled={i === 0}
+                          onClick={() => move(i, i - 1)}><ArrowLeft size={13} /></button>
+                  <button type="button" title="Move right" disabled={i === gallery.length - 1}
+                          onClick={() => move(i, i + 1)}><ArrowRight size={13} /></button>
+                  <button type="button" title="Remove"
+                          onClick={() => setFrom(gallery.filter((_, n) => n !== i))}><Trash2 size={13} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="afo__specs">

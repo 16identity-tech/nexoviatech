@@ -18,7 +18,8 @@ create table if not exists products (
   price         numeric(12,2),            -- null = "price on request"
   old_price     numeric(12,2),            -- set to show a struck-through was-price
   badge         text,
-  image_url     text,
+  image_url     text,                    -- main shot (mirrors images[0])
+  images        jsonb not null default '[]'::jsonb,  -- full gallery
   art           text,                     -- drawn stand-in when there is no photo
   tone          text,                     -- hex colour for that drawing
   specs         jsonb not null default '[]'::jsonb,   -- [["cpu","Core i7"], …]

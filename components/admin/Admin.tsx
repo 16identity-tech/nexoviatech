@@ -1,17 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, LogOut, RefreshCw, Package, Megaphone, Receipt, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Images, Check, LogOut, RefreshCw, Package, Megaphone, Receipt, AlertTriangle } from 'lucide-react';
 import Logo from '../Logo';
 import SignIn from './SignIn';
 import ProductForm from './ProductForm';
+import BulkImages from './BulkImages';
 import { useAuth } from '@/lib/auth';
 import { useCatalogue } from '@/lib/catalogue';
-import { deleteProduct, deletePromo, listOrders, savePromo, setOrderStatus, resetDemoData } from '@/lib/db';
+import { deleteProduct, saveProduct, deletePromo, listOrders, savePromo, setOrderStatus, resetDemoData } from '@/lib/db';
 import { money } from '@/lib/cart';
 import type { Order, OrderStatus, Product, Promo, PromoSlotName } from '@/lib/types';
 
-type Tab = 'products' | 'promos' | 'orders';
+type Tab = 'products' | 'images' | 'promos' | 'orders';
 const SLOTS: PromoSlotName[] = ['feed-top', 'feed-mid', 'feed-bottom', 'rail', 'side'];
 const STATUSES: OrderStatus[] = ['new', 'contacted', 'confirmed', 'fulfilled', 'cancelled'];
 
@@ -32,7 +33,8 @@ export default function Admin() {
       <header className="adm__bar">
         <a className="adm__brand" href="/"><Logo height={24} /><span>Admin</span></a>
         <nav className="adm__tabs">
-          {([['products', Package, 'Products'], ['promos', Megaphone, 'Ad slots'], ['orders', Receipt, 'Orders']] as const)
+          {([['products', Package, 'Products'], ['images', Images, 'Bulk images'],
+             ['promos', Megaphone, 'Ad slots'], ['orders', Receipt, 'Orders']] as const)
             .map(([k, Icon, label]) => (
               <button key={k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k as Tab)}>
                 <Icon size={15} />{label}
@@ -57,9 +59,10 @@ export default function Admin() {
 
       <main className="adm__main">
         {tab === 'products' && (
-          <Products products={products} loading={loading} onEdit={setEditing}
+          <Products products={products} loading={loading} onSaved={refresh} onEdit={setEditing}
                     onDelete={async (id) => { await deleteProduct(id); refresh(); }} />
         )}
+        {tab === 'images' && <BulkImages products={products} onDone={refresh} />}
         {tab === 'promos' && <Promos promos={promos} onChange={refresh} />}
         {tab === 'orders' && <Orders orders={orders} onChange={async (id, s) => {
           await setOrderStatus(id, s); setOrders(await listOrders());
@@ -79,11 +82,28 @@ export default function Admin() {
 }
 
 /* ---------------- products ---------------- */
-function Products({ products, loading, onEdit, onDelete }: {
+function Products({ products, loading, onEdit, onDelete, onSaved }: {
   products: Product[]; loading: boolean;
-  onEdit: (p: Product | null) => void; onDelete: (id: string) => void;
+  onEdit: (p: Product | null) => void; onDelete: (id: string) => void; onSaved: () => void;
 }) {
   const [q, setQ] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState<string | null>(null);
+
+  function startEdit(p: Product) {
+    setEditingId(p.id);
+    setDraft(p.price == null ? '' : String(p.price));
+  }
+  async function commit(p: Product) {
+    const raw = draft.trim().replace(/[^0-9.]/g, '');
+    const next = raw === '' ? null : Number(raw);
+    setEditingId(null);
+    if (next === p.price || (next !== null && !Number.isFinite(next))) return;
+    setSaving(p.id);
+    try { await saveProduct({ ...p, price: next }); onSaved(); }
+    finally { setSaving(null); }
+  }
   const shown = useMemo(() => products.filter(p =>
     `${p.name} ${p.brand} ${p.category}`.toLowerCase().includes(q.toLowerCase())), [products, q]);
 
@@ -104,10 +124,28 @@ function Products({ products, loading, onEdit, onDelete }: {
             <tbody>
               {shown.map(p => (
                 <tr key={p.id}>
-                  <td className="adm__thumb">{p.image ? <img src={p.image} alt="" /> : <span /> }</td>
+                  <td className="adm__thumb">
+                    {p.image ? <img src={p.image} alt="" /> : <span />}
+                    {(p.images?.length ?? 0) > 1 && <i className="adm__shots">{p.images!.length}</i>}
+                  </td>
                   <td><b>{p.name}</b><small>{p.brand}</small></td>
                   <td>{p.category}</td>
-                  <td>{p.price == null ? <em>On request</em> : money(p.price)}</td>
+                  <td className="adm__price">
+                    {editingId === p.id ? (
+                      <input autoFocus className="adm__priceinput" value={draft}
+                             onChange={e => setDraft(e.target.value)}
+                             onBlur={() => commit(p)}
+                             onKeyDown={e => {
+                               if (e.key === 'Enter') commit(p);
+                               if (e.key === 'Escape') setEditingId(null);
+                             }} />
+                    ) : (
+                      <button type="button" className="adm__pricebtn" onClick={() => startEdit(p)}
+                              title="Click to edit">
+                        {saving === p.id ? '…' : p.price == null ? <em>On request</em> : money(p.price)}
+                      </button>
+                    )}
+                  </td>
                   <td className="adm__flags">
                     {!p.inStock && <span className="chip chip--off">Out of stock</span>}
                     {p.isNew && <span className="chip">New</span>}

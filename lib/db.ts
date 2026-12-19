@@ -35,6 +35,7 @@ const toProduct = (r: Record<string, unknown>): Product => ({
   oldPrice: r.old_price === null ? null : Number(r.old_price),
   badge: (r.badge as string) ?? null, image: (r.image_url as string) ?? null,
   art: (r.art as Product['art']) ?? undefined, tone: (r.tone as string) ?? undefined,
+  images: Array.isArray(r.images) ? (r.images as string[]).filter(Boolean) : [],
   specs: (r.specs as Product['specs']) ?? [],
   inStock: Boolean(r.in_stock), isNew: Boolean(r.is_new), isBestSeller: Boolean(r.is_bestseller),
   sortOrder: Number(r.sort_order ?? 0),
@@ -43,7 +44,9 @@ const fromProduct = (p: Partial<Product>) => ({
   slug: p.slug, name: p.name, brand: p.brand, category: p.category,
   condition: p.condition ?? 'new', description: p.description,
   price: p.price ?? null, old_price: p.oldPrice ?? null, badge: p.badge ?? null,
-  image_url: p.image ?? null, art: p.art ?? null, tone: p.tone ?? null,
+  image_url: (p.images && p.images.length ? p.images[0] : p.image) ?? null,
+  images: p.images ?? (p.image ? [p.image] : []),
+  art: p.art ?? null, tone: p.tone ?? null,
   specs: p.specs ?? [], in_stock: p.inStock ?? true,
   is_new: p.isNew ?? false, is_bestseller: p.isBestSeller ?? false, sort_order: p.sortOrder ?? 0,
 });
@@ -193,16 +196,50 @@ export async function setOrderStatus(id: string, status: Order['status']): Promi
 }
 
 /* ---------- images ---------- */
+/** Shrink to at most `max` px on the long side and re-encode as JPEG. */
+async function shrinkToBlob(file: File, max = 1400, quality = 0.84): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error('could not read that image'));
+      i.src = url;
+    });
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    if (scale === 1 && file.size < 400_000) return file;   // already small enough
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    const ctx = c.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', quality));
+    return blob ?? file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function uploadImage(file: File): Promise<string> {
   if (!hasSupabase) {
     // demo mode: shrink and keep as a data URL so it survives a reload
     return await shrinkToDataUrl(file, 900);
   }
-  const ext = file.name.split('.').pop() ?? 'jpg';
-  const path = `${Date.now()}-${Math.random().toString(16).slice(2)}.${ext}`;
-  const { error } = await supabase().storage.from('product-images').upload(path, file, { upsert: false });
+  const body = await shrinkToBlob(file);
+  const path = `${Date.now()}-${Math.random().toString(16).slice(2)}.jpg`;
+  const { error } = await supabase().storage.from('product-images')
+    .upload(path, body, { upsert: false, contentType: 'image/jpeg' });
   if (error) throw error;
   return supabase().storage.from('product-images').getPublicUrl(path).data.publicUrl;
+}
+
+/** Replace a product's gallery without touching its other fields. */
+export async function setProductImages(product: Product, images: string[]): Promise<Product> {
+  const next = { ...product, images, image: images[0] ?? null };
+  return await saveProduct(next);
 }
 
 function shrinkToDataUrl(file: File, max: number): Promise<string> {

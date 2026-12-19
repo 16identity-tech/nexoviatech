@@ -23,6 +23,8 @@ export type Product = {
   oldPrice?: number | null;
   badge?: string | null;
   image?: string | null;
+  /** Full gallery; image is the main shot and mirrors images[0]. */
+  images?: string[];
   art?: Art;
   tone?: string;
   specs: [SpecIconKey, string][];

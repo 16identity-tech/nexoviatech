@@ -186,6 +186,16 @@ export async function listOrders(): Promise<Order[]> {
   return (data ?? []).map(toOrder);
 }
 
+/** Save serial / IMEI numbers (and any other item edits) against an order. */
+export async function setOrderItems(id: string, items: OrderItem[]): Promise<void> {
+  if (!hasSupabase) {
+    write(LS.orders, read<Order[]>(LS.orders, []).map(o => o.id === id ? { ...o, items } : o));
+    return;
+  }
+  const { error } = await supabase().from('orders').update({ items }).eq('id', id);
+  if (error) throw error;
+}
+
 export async function setOrderStatus(id: string, status: Order['status']): Promise<void> {
   if (!hasSupabase) {
     write(LS.orders, read<Order[]>(LS.orders, []).map(o => o.id === id ? { ...o, status } : o));

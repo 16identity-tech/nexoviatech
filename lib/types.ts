@@ -52,7 +52,20 @@ export type Promo = {
   demo?: boolean;
 };
 
-export type OrderItem = { id: string; name: string; qty: number; price?: number | null };
+export type OrderItem = {
+  id: string; name: string; qty: number; price?: number | null;
+  /** Kept on the item so an old receipt still labels its numbers correctly,
+   *  even if the product is later recategorised or removed. */
+  category?: Category;
+  /** One serial / IMEI per unit sold, so a 2-unit line carries two numbers. */
+  serials?: (string | null)[];
+};
+
+/** Phones and tablets carry an IMEI; everything else carries a serial number. */
+export const serialLabel = (c?: Category) =>
+  c === 'Smartphones' || c === 'Tablets'
+    ? { long: 'IMEI', short: 'IMEI' }
+    : { long: 'Serial number', short: 'S/N' };
 export type OrderStatus = 'new' | 'contacted' | 'confirmed' | 'fulfilled' | 'cancelled';
 
 export type Order = {

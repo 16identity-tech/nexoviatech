@@ -8,6 +8,7 @@ import {
   Facebook, Instagram, Youtube, Linkedin,
 } from 'lucide-react';
 import Logo from './Logo';
+import ThemeToggle from './ThemeToggle';
 import CartPanel from './CartPanel';
 import { CAT_SLUG } from '@/lib/products';
 import { useCatalogue } from '@/lib/catalogue';
@@ -78,6 +79,7 @@ export default function ShopShell({ active, children }: { active?: string; child
             </form>
 
             <div className="tn-acts">
+              <ThemeToggle />
               <a className="tn-act" href={waLink('Hello Nexovia, I have a question.')} target="_blank" rel="noreferrer">
                 <User size={19} /><span><small>Talk to us</small><b>WhatsApp</b></span>
               </a>

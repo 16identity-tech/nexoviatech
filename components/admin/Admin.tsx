@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, Images, Check, LogOut, RefreshCw, Package, Megaphone, Receipt, AlertTriangle } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, Pencil, Trash2, Images, Check, FileText, Printer, Hash, ChevronDown, LogOut, RefreshCw, Package, Megaphone, Receipt, AlertTriangle } from 'lucide-react';
 import Logo from '../Logo';
 import SignIn from './SignIn';
 import ProductForm from './ProductForm';
 import BulkImages from './BulkImages';
+import { downloadReceipt, printReceipt } from '@/lib/receipt';
+import { setOrderItems } from '@/lib/db';
 import { useAuth } from '@/lib/auth';
 import { useCatalogue } from '@/lib/catalogue';
 import { deleteProduct, saveProduct, deletePromo, listOrders, savePromo, setOrderStatus, resetDemoData } from '@/lib/db';
 import { money } from '@/lib/cart';
 import type { Order, OrderStatus, Product, Promo, PromoSlotName } from '@/lib/types';
+import { serialLabel } from '@/lib/types';
 
 type Tab = 'products' | 'images' | 'promos' | 'orders';
 const SLOTS: PromoSlotName[] = ['feed-top', 'feed-mid', 'feed-bottom', 'rail', 'side'];
@@ -23,7 +26,12 @@ export default function Admin() {
   const [editing, setEditing] = useState<Product | null | undefined>(undefined);
   const [orders, setOrders] = useState<Order[]>([]);
 
-  useEffect(() => { if (email) listOrders().then(setOrders).catch(() => {}); }, [email, tab]);
+  // orders live outside the catalogue, so they need their own reload
+  const reloadOrders = useCallback(
+    () => { listOrders().then(setOrders).catch(() => {}); },
+    [],
+  );
+  useEffect(() => { if (email) reloadOrders(); }, [email, tab, reloadOrders]);
 
   if (!ready) return <div className="adm adm--wait">Loading…</div>;
   if (!email) return <SignIn />;
@@ -64,7 +72,7 @@ export default function Admin() {
         )}
         {tab === 'images' && <BulkImages products={products} onDone={refresh} />}
         {tab === 'promos' && <Promos promos={promos} onChange={refresh} />}
-        {tab === 'orders' && <Orders orders={orders} onChange={async (id, s) => {
+        {tab === 'orders' && <Orders orders={orders} products={products} onSaved={reloadOrders} onChange={async (id, s) => {
           await setOrderStatus(id, s); setOrders(await listOrders());
         }} />}
       </main>
@@ -237,7 +245,44 @@ function Promos({ promos, onChange }: { promos: Promo[]; onChange: () => void })
 }
 
 /* ---------------- orders ---------------- */
-function Orders({ orders, onChange }: { orders: Order[]; onChange: (id: string, s: OrderStatus) => void }) {
+function Orders({ orders, products, onChange, onSaved }: {
+  orders: Order[]; products: Product[];
+  onChange: (id: string, s: OrderStatus) => void; onSaved: () => void;
+}) {
+  /** An old order may predate categories on its lines — fall back to the catalogue. */
+  const labelFor = (it: Order['items'][number]) =>
+    serialLabel(it.category ?? products.find(p => p.id === it.id || p.slug === it.id)?.category);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Record<string, (string | null)[]>>({});
+  const [saving, setSaving] = useState(false);
+
+  /** key for one line item within an order */
+  const k = (o: Order, i: number) => `${o.id}:${i}`;
+
+  function begin(o: Order) {
+    if (openId === o.id) { setOpenId(null); return; }
+    const next: Record<string, (string | null)[]> = {};
+    o.items.forEach((it, i) => {
+      const have = it.serials ?? [];
+      next[k(o, i)] = Array.from({ length: it.qty }, (_, n) => have[n] ?? '');
+    });
+    setDraft(next);
+    setOpenId(o.id);
+  }
+
+  async function save(o: Order) {
+    setSaving(true);
+    try {
+      const items = o.items.map((it, i) => ({
+        ...it,
+        serials: (draft[k(o, i)] ?? []).map(v => (v ?? '').trim() || null),
+      }));
+      await setOrderItems(o.id, items);
+      setOpenId(null);
+      onSaved();
+    } finally { setSaving(false); }
+  }
+
   return (
     <section className="adm__panel">
       <div className="adm__head"><h1>Orders <small>{orders.length}</small></h1></div>
@@ -245,9 +290,9 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: (id: string, 
       {orders.length === 0 ? <p className="adm__empty">No orders yet.</p> : (
         <div className="adm__tablewrap">
           <table className="adm__table">
-            <thead><tr><th>Reference</th><th>When</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+            <thead><tr><th>Reference</th><th>When</th><th>Items</th><th>Total</th><th>Status</th><th>Receipt</th></tr></thead>
             <tbody>
-              {orders.map(o => (
+              {orders.map(o => [
                 <tr key={o.id}>
                   <td><b>{o.reference}</b><small>{o.channel}</small></td>
                   <td>{new Date(o.createdAt).toLocaleString()}</td>
@@ -258,8 +303,49 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: (id: string, 
                       {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </td>
-                </tr>
-              ))}
+                  <td className="adm__rcpt">
+                    <button title="Serial / IMEI numbers" className={openId === o.id ? 'is-on' : ''}
+                            onClick={() => begin(o)}><Hash size={14} /></button>
+                    <button title={`Download receipt ${o.reference}`}
+                            onClick={() => downloadReceipt(o)}><FileText size={14} /></button>
+                    <button title={`Print receipt ${o.reference}`}
+                            onClick={() => printReceipt(o)}><Printer size={14} /></button>
+                  </td>
+                </tr>,
+                openId === o.id && (
+                  <tr key={o.id + '-serials'} className="adm__serialrow">
+                    <td colSpan={6}>
+                      <div className="adm__serials">
+                        <h4>Serial &amp; IMEI numbers <small>one per unit — printed on the receipt</small></h4>
+                        {o.items.map((it, i) => (
+                          <div className="adm__serialitem" key={it.id + i}>
+                            <span>{it.name}<em>{labelFor(it).long}</em></span>
+                            <div>
+                              {Array.from({ length: it.qty }, (_, n) => (
+                                <input key={n} value={draft[k(o, i)]?.[n] ?? ''}
+                                       inputMode={labelFor(it).short === 'IMEI' ? 'numeric' : 'text'}
+                                       placeholder={it.qty > 1
+                                         ? `Unit ${n + 1} ${labelFor(it).short}`
+                                         : labelFor(it).long}
+                                       onChange={e => setDraft(d => {
+                                         const list = [...(d[k(o, i)] ?? [])];
+                                         list[n] = e.target.value;
+                                         return { ...d, [k(o, i)]: list };
+                                       })} />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                        <div className="adm__serialacts">
+                          <button className="button button-ghost" onClick={() => setOpenId(null)}>Cancel</button>
+                          <button className="button button-blue" disabled={saving}
+                                  onClick={() => save(o)}>{saving ? 'Saving…' : 'Save numbers'}</button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              ])}
             </tbody>
           </table>
         </div>

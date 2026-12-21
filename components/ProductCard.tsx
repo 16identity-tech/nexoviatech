@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
+
 import {
   ArrowRight, MessageCircle, Cpu, Zap, MemoryStick, HardDrive, Monitor,
   BatteryCharging, Usb, Volume2, Keyboard, Settings, ShieldCheck,
 } from 'lucide-react';
 import Media from './Media';
+import ProductDialog from './ProductDialog';
 import { money } from '@/lib/cart';
 import type { Product } from '@/lib/types';
 import { CONDITION_LABEL } from '@/lib/types';
@@ -20,8 +23,13 @@ export default function ProductCard({
   product, onAdd, maxSpecs = 5,
 }: { product: Product; onAdd: (p: Product) => void; maxSpecs?: number }) {
   const unpriced = product.price == null;
+  const [open, setOpen] = useState(false);
+
   return (
     <article className="pcard">
+      {/* the whole card opens the detail view; the bag button sits above it */}
+      <button className="pcard__open" onClick={() => setOpen(true)}
+              aria-label={`More about ${product.name}`} />
       <div className="pcard__media">
         {product.badge && <span className="pcard__badge">{product.badge}</span>}
         {product.demo && <span className="pcard__demo">SAMPLE</span>}
@@ -48,11 +56,13 @@ export default function ProductCard({
           {unpriced ? <em>Price on request</em> : money(product.price!)}
           {product.oldPrice && <del>{money(product.oldPrice)}</del>}
         </span>
-        <button className="pcard__go" onClick={() => onAdd(product)}
+        <button className="pcard__go" onClick={e => { e.stopPropagation(); onAdd(product); }}
                 aria-label={unpriced ? `Enquire about ${product.name}` : `Add ${product.name} to bag`}>
           {unpriced ? <MessageCircle size={16} /> : <ArrowRight size={16} />}
         </button>
       </div>
+
+      {open && <ProductDialog product={product} onAdd={onAdd} onClose={() => setOpen(false)} />}
     </article>
   );
 }

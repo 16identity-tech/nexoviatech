@@ -81,7 +81,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     // record it first so nothing is lost if the handoff fails or they never send the message
     createOrder({
       channel: 'whatsapp',
-      items: items.map(p => ({ id: p.id, name: p.name, qty: lines[p.id], price: p.price ?? null })),
+      items: items.map(p => ({ id: p.id, name: p.name, qty: lines[p.id],
+                               price: p.price ?? null, category: p.category })),
       total,
     }).then(o => say(`Enquiry ${o.reference} saved`))
       .catch(() => { /* recording is best effort — never block the customer */ });
